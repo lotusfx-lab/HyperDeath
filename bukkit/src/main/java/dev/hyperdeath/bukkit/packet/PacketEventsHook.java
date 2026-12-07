@@ -6,6 +6,7 @@ import com.github.retrooper.packetevents.event.PacketListenerPriority;
 import com.github.retrooper.packetevents.event.PacketSendEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSystemChatMessage;
+import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerUpdateHealth;
 import dev.hyperdeath.bukkit.HyperDeathBukkitPlugin;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TranslatableComponent;
@@ -47,11 +48,30 @@ public class PacketEventsHook extends PacketListenerAbstract {
                 return;
             }
 
-            // 2) Hide death-related system chat for players who opted out.
+            // 2) Deep bypass for legacy clients/flows: when server sends health <= 0,
+            // force a quick respawn path by cancelling the deadly health update and
+            // letting Bukkit-side auto-respawn logic handle it.
+            if (event.getPacketType() == PacketType.Play.Server.UPDATE_HEALTH) {
+                if (plugin.getCore().getConfig().isBypassDeathScreen() && plugin.getCore().getConfig().isUsePackets()) {
+                    Player viewer = getViewer(event);
+                    if (viewer != null && shouldManageViewer(event)) {
+                        WrapperPlayServerUpdateHealth hp = new WrapperPlayServerUpdateHealth(event);
+                        if (hp.getHealth() <= 0.0F) {
+                            // Keep client alive visually; server-side death/respawn flow will proceed.
+                            hp.setHealth(1.0F);
+                            hp.write();
+                        }
+                    }
+                }
+                return;
+            }
+
+            // 3) Hide death-related system chat for players who opted out.
             if (event.getPacketType() == PacketType.Play.Server.SYSTEM_CHAT_MESSAGE) {
                 if (!plugin.getCore().getConfig().isHideDeathPacketsForOptedOutPlayers()) return;
                 Player viewer = getViewer(event);
                 if (viewer == null) return;
+                if (viewer.getWorld() != null && !plugin.getCore().getConfig().isWorldEnabled(viewer.getWorld().getName())) return;
                 if (plugin.getPlayerSettings().isDeathMessagesVisible(viewer.getUniqueId())) return;
 
                 WrapperPlayServerSystemChatMessage wrapper = new WrapperPlayServerSystemChatMessage(event);
@@ -71,7 +91,9 @@ public class PacketEventsHook extends PacketListenerAbstract {
     private boolean shouldManageViewer(PacketSendEvent event) {
         Player viewer = getViewer(event);
         if (viewer == null) return true; // be safe
-        return !viewer.hasPermission("hyperdeath.exempt");
+        if (viewer.hasPermission("hyperdeath.exempt")) return false;
+        if (viewer.getWorld() != null && !plugin.getCore().getConfig().isWorldEnabled(viewer.getWorld().getName())) return false;
+        return true;
     }
 
     private Player getViewer(PacketSendEvent event) {

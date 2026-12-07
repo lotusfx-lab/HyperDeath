@@ -49,6 +49,7 @@ public class DeathListener implements Listener {
         if (!(entity instanceof Player)) return;
         Player player = (Player) entity;
         if (player.hasPermission("hyperdeath.exempt")) return;
+        if (!cfg.isWorldEnabled(player.getWorld() == null ? null : player.getWorld().getName())) return;
 
         double finalDamage = getFinalDamageCompat(event);
         double health = player.getHealth();
@@ -73,6 +74,7 @@ public class DeathListener implements Listener {
 
         final Player player = event.getEntity();
         if (player.hasPermission("hyperdeath.exempt")) return;
+        if (!cfg.isWorldEnabled(player.getWorld() == null ? null : player.getWorld().getName())) return;
 
         try { event.setKeepInventory(cfg.isKeepInventory()); } catch (Throwable ignored) {}
         try {
@@ -124,6 +126,7 @@ public class DeathListener implements Listener {
 
         Player player = event.getPlayer();
         if (player.hasPermission("hyperdeath.exempt")) return;
+        if (!cfg.isWorldEnabled(player.getWorld() == null ? null : player.getWorld().getName())) return;
 
         Location target = resolveRespawnLocation(player, player.getLocation(), cfg);
         if (target != null) {
@@ -179,6 +182,7 @@ public class DeathListener implements Listener {
     private void sendDeathMessages(Player victim, Map<String, String> placeholders, String causeKey) {
         HyperDeathConfig cfg = core.getConfig();
         if (!cfg.isMessagesEnabled() || !cfg.isDeathMessagesEnabled()) return;
+        if (!cfg.isCauseMessageEnabled(causeKey)) return;
 
         // Legacy explicit override
         if (notEmpty(cfg.getDeathChatMessage())) {

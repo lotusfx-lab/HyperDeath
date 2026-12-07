@@ -91,6 +91,12 @@ messages:
   respawn-subtitle: ""
   respawn-sound: ""
 
+rules:
+  enabled-worlds: []   # empty = all worlds
+  disabled-worlds: []
+  enabled-causes: []   # empty = all causes (DamageCause names / special keys)
+  disabled-causes: []  # e.g. [FALL, VOID, player-attack]
+
 advanced:
   use-packets: true
   hide-death-packets-for-opted-out-players: true

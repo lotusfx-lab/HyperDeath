@@ -48,6 +48,10 @@ public final class SimpleYaml {
             }
 
             String trimmed = raw.trim();
+            // List item at this level is not expected in a map context.
+            if (trimmed.startsWith("- ")) {
+                return;
+            }
             int colon = findColon(trimmed);
             if (colon < 0) {
                 state.index++;
@@ -59,20 +63,82 @@ public final class SimpleYaml {
             state.index++;
 
             if (valuePart.isEmpty()) {
-                // Nested map or empty value.
-                Map<String, Object> child = new LinkedHashMap<String, Object>();
-                // Peek next meaningful line to confirm nesting.
                 int nextIndent = peekNextIndent(state);
-                if (nextIndent > indent) {
+                String nextTrimmed = peekNextTrimmed(state);
+                if (nextIndent > indent && nextTrimmed.startsWith("- ")) {
+                    List<Object> list = new ArrayList<Object>();
+                    parseList(state, nextIndent, list);
+                    target.put(key, list);
+                } else if (nextIndent > indent) {
+                    Map<String, Object> child = new LinkedHashMap<String, Object>();
                     parseMap(state, nextIndent, child);
                     target.put(key, child);
                 } else {
                     target.put(key, "");
                 }
             } else {
-                target.put(key, parseScalar(valuePart));
+                // Support inline simple list: [A, B]
+                if (valuePart.startsWith("[") && valuePart.endsWith("]")) {
+                    target.put(key, parseInlineList(valuePart));
+                } else {
+                    target.put(key, parseScalar(valuePart));
+                }
             }
         }
+    }
+
+    private static void parseList(ParseState state, int indent, List<Object> target) {
+        while (state.index < state.lines.size()) {
+            String raw = state.lines.get(state.index);
+            if (isBlankOrComment(raw)) {
+                state.index++;
+                continue;
+            }
+            int lineIndent = countIndent(raw);
+            if (lineIndent < indent) return;
+            String trimmed = raw.trim();
+            if (!trimmed.startsWith("- ")) {
+                if (lineIndent == indent) return;
+                state.index++;
+                continue;
+            }
+            String valuePart = trimmed.substring(2).trim();
+            state.index++;
+            if (valuePart.isEmpty()) {
+                int nextIndent = peekNextIndent(state);
+                if (nextIndent > indent) {
+                    Map<String, Object> child = new LinkedHashMap<String, Object>();
+                    parseMap(state, nextIndent, child);
+                    target.add(child);
+                } else {
+                    target.add("");
+                }
+            } else {
+                target.add(parseScalar(valuePart));
+            }
+        }
+    }
+
+    private static List<Object> parseInlineList(String value) {
+        List<Object> out = new ArrayList<Object>();
+        String inner = value.substring(1, value.length() - 1).trim();
+        if (inner.isEmpty()) return out;
+        // simple split (no nested brackets support needed)
+        String[] parts = inner.split(",");
+        for (String part : parts) {
+            String p = part.trim();
+            if (!p.isEmpty()) out.add(parseScalar(p));
+        }
+        return out;
+    }
+
+    private static String peekNextTrimmed(ParseState state) {
+        for (int i = state.index; i < state.lines.size(); i++) {
+            String raw = state.lines.get(i);
+            if (isBlankOrComment(raw)) continue;
+            return raw.trim();
+        }
+        return "";
     }
 
     private static int peekNextIndent(ParseState state) {
@@ -172,6 +238,17 @@ public final class SimpleYaml {
             if (value instanceof Map) {
                 sb.append('\n');
                 writeMap(sb, (Map<String, Object>) value, indent + 2);
+            } else if (value instanceof List) {
+                List<?> list = (List<?>) value;
+                if (list.isEmpty()) {
+                    sb.append(" []\n");
+                } else {
+                    sb.append('\n');
+                    for (Object item : list) {
+                        appendIndent(sb, indent + 2);
+                        sb.append("- ").append(formatScalar(item)).append('\n');
+                    }
+                }
             } else {
                 sb.append(' ').append(formatScalar(value)).append('\n');
             }

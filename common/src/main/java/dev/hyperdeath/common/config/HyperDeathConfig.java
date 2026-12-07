@@ -3,8 +3,14 @@ package dev.hyperdeath.common.config;
 import dev.hyperdeath.common.model.DeathMode;
 import dev.hyperdeath.common.model.RespawnLocationMode;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Platform-agnostic configuration for HyperDeath.
@@ -60,6 +66,12 @@ public class HyperDeathConfig {
     private boolean hideDeathPacketsForOptedOutPlayers = true;
     private boolean debug = false;
 
+    // rules
+    private Set<String> enabledWorlds = new HashSet<String>();
+    private Set<String> disabledWorlds = new HashSet<String>();
+    private Set<String> enabledCauses = new HashSet<String>();
+    private Set<String> disabledCauses = new HashSet<String>();
+
     public boolean isEnabled() { return enabled; }
     public String getLanguage() { return language; }
     public DeathMode getDeathMode() { return deathMode; }
@@ -97,6 +109,30 @@ public class HyperDeathConfig {
     public boolean isUsePackets() { return usePackets; }
     public boolean isHideDeathPacketsForOptedOutPlayers() { return hideDeathPacketsForOptedOutPlayers; }
     public boolean isDebug() { return debug; }
+
+    public boolean isWorldEnabled(String worldName) {
+        if (worldName == null) return true;
+        String w = worldName.toLowerCase(Locale.ROOT);
+        if (!disabledWorlds.isEmpty() && disabledWorlds.contains(w)) return false;
+        if (!enabledWorlds.isEmpty()) return enabledWorlds.contains(w);
+        return true;
+    }
+
+    public boolean isCauseMessageEnabled(String causeKey) {
+        if (causeKey == null) return true;
+        String c = causeKey.toUpperCase(Locale.ROOT);
+        String c2 = causeKey.toLowerCase(Locale.ROOT);
+        if (disabledCauses.contains(c) || disabledCauses.contains(c2)) return false;
+        if (!enabledCauses.isEmpty()) {
+            return enabledCauses.contains(c) || enabledCauses.contains(c2);
+        }
+        return true;
+    }
+
+    public Set<String> getEnabledWorlds() { return Collections.unmodifiableSet(enabledWorlds); }
+    public Set<String> getDisabledWorlds() { return Collections.unmodifiableSet(disabledWorlds); }
+    public Set<String> getEnabledCauses() { return Collections.unmodifiableSet(enabledCauses); }
+    public Set<String> getDisabledCauses() { return Collections.unmodifiableSet(disabledCauses); }
 
     public void loadFromMap(Map<String, Object> root) {
         this.enabled = getBoolean(root, "enabled", enabled);
@@ -146,6 +182,12 @@ public class HyperDeathConfig {
         this.usePackets = getBoolean(advanced, "use-packets", usePackets);
         this.hideDeathPacketsForOptedOutPlayers = getBoolean(advanced, "hide-death-packets-for-opted-out-players", hideDeathPacketsForOptedOutPlayers);
         this.debug = getBoolean(advanced, "debug", debug);
+
+        Map<String, Object> rules = getSection(root, "rules");
+        this.enabledWorlds = toStringSet(getListOrString(rules, "enabled-worlds"));
+        this.disabledWorlds = toStringSet(getListOrString(rules, "disabled-worlds"));
+        this.enabledCauses = toStringSet(getListOrString(rules, "enabled-causes"));
+        this.disabledCauses = toStringSet(getListOrString(rules, "disabled-causes"));
     }
 
     @SuppressWarnings("unchecked")
@@ -185,5 +227,40 @@ public class HyperDeathConfig {
 
     private static int clamp(int value, int min, int max) {
         return Math.max(min, Math.min(max, value));
+    }
+
+    private static List<String> getListOrString(Map<String, Object> map, String key) {
+        Object value = map.get(key);
+        List<String> out = new ArrayList<String>();
+        if (value instanceof List) {
+            for (Object o : (List<?>) value) {
+                if (o != null) {
+                    String s = String.valueOf(o).trim();
+                    if (!s.isEmpty()) out.add(s);
+                }
+            }
+        } else if (value instanceof String) {
+            String s = ((String) value).trim();
+            if (!s.isEmpty()) {
+                String[] parts = s.split(",");
+                for (String p : parts) {
+                    String t = p.trim();
+                    if (!t.isEmpty()) out.add(t);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static Set<String> toStringSet(List<String> list) {
+        Set<String> out = new HashSet<String>();
+        for (String s : list) {
+            if (s == null) continue;
+            String t = s.trim();
+            if (t.isEmpty()) continue;
+            out.add(t.toLowerCase(Locale.ROOT));
+            out.add(t.toUpperCase(Locale.ROOT));
+        }
+        return out;
     }
 }
