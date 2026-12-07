@@ -1,0 +1,21 @@
+name: HyperDeath
+main: dev.hyperdeath.bukkit.HyperDeathBukkitPlugin
+version: 1.0.0
+author: HyperDeath
+description: Platform and version agnostic client-side death management.
+softdepend:
+  - packetevents
+  - PacketEvents
+folia-supported: true
+commands:
+  hyperdeath:
+    description: HyperDeath admin command.
+    usage: /hyperdeath <info|reload>
+    permission: hyperdeath.admin
+permissions:
+  hyperdeath.admin:
+    description: Allows reloading and viewing HyperDeath info.
+    default: op
+  hyperdeath.exempt:
+    description: Exempts a player from HyperDeath handling.
+    default: false
