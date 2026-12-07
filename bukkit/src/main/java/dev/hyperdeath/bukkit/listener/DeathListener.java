@@ -169,6 +169,7 @@ public class DeathListener implements Listener {
                     core.applyRespawnState(wrapped);
                     sendRespawnMessages(online, ph);
                     try { online.closeInventory(); } catch (Throwable ignored) {}
+                    try { online.setNoDamageTicks(Math.max(online.getNoDamageTicks(), cfg.getRespawnInvulnerabilityTicks())); } catch (Throwable ignored) {}
                 } finally {
                     processing.remove(uuid);
                 }
@@ -196,7 +197,7 @@ public class DeathListener implements Listener {
 
         // Respect per-player client-side toggle: don't send to opted-out viewers.
         if (cfg.isUseChat()) {
-            broadcastChatRespectingToggle(message, victim);
+            broadcastChatRespectingToggle(message, victim, placeholders, causeKey);
         }
         if (cfg.isUseActionbar()) {
             if (plugin.getPlayerSettings().isDeathMessagesVisible(victim.getUniqueId())) {
@@ -226,22 +227,30 @@ public class DeathListener implements Listener {
         }
     }
 
-    private void broadcastChatRespectingToggle(String message, Player victim) {
+    private void broadcastChatRespectingToggle(String rawMessage, Player victim, Map<String, String> placeholders, String causeKey) {
         // Send to each online player who has death messages visible (client-side toggle).
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             if (plugin.getPlayerSettings().isDeathMessagesVisible(viewer.getUniqueId())) {
-                plugin.getMessageService().sendChat(viewer, message);
+                String msg = resolveDeathMessageFor(viewer, causeKey, victim, placeholders);
+                plugin.getMessageService().sendChat(viewer, msg);
             }
         }
         // Also log to console.
-        try { Bukkit.getConsoleSender().sendMessage(message.replaceAll("<[^>]+>", "")); } catch (Throwable ignored) {}
+        try { Bukkit.getConsoleSender().sendMessage(rawMessage.replaceAll("<[^>]+>", "")); } catch (Throwable ignored) {}
     }
 
     private void sendToPlayerOrBroadcast(Player victim, String raw, Map<String, String> placeholders, boolean chat, boolean actionbar, boolean title, boolean global) {
         String msg = plugin.getMessageService().applyPlaceholders(victim, raw, placeholders);
         if (chat) {
-            if (global) broadcastChatRespectingToggle(msg, victim);
-            else plugin.getMessageService().sendChat(victim, msg);
+            if (global) {
+                for (Player viewer : Bukkit.getOnlinePlayers()) {
+                    if (plugin.getPlayerSettings().isDeathMessagesVisible(viewer.getUniqueId())) {
+                        plugin.getMessageService().sendChat(viewer, msg);
+                    }
+                }
+            } else {
+                plugin.getMessageService().sendChat(victim, msg);
+            }
         }
         if (actionbar) plugin.getMessageService().sendActionBar(victim, msg);
         if (title) plugin.getMessageService().sendTitle(victim, "", msg);
@@ -251,10 +260,26 @@ public class DeathListener implements Listener {
         // Try specific key first, then fallback.
         String msg = plugin.getLanguageManager().get("death." + causeKey);
         if (notEmpty(msg)) return msg;
-        // Try raw cause name uppercased
         msg = plugin.getLanguageManager().get("death." + causeKey.toUpperCase());
         if (notEmpty(msg)) return msg;
         return plugin.getLanguageManager().get("death.default");
+    }
+
+    private String resolveDeathMessageFor(Player viewer, String causeKey, Player victim, Map<String, String> placeholders) {
+        String locale = getPlayerLocale(viewer);
+        String msg = plugin.getLanguageManager().getForLocale(locale, "death." + causeKey);
+        if (!notEmpty(msg)) msg = plugin.getLanguageManager().getForLocale(locale, "death." + causeKey.toUpperCase());
+        if (!notEmpty(msg)) msg = plugin.getLanguageManager().getForLocale(locale, "death.default");
+        return plugin.getMessageService().applyPlaceholders(victim, msg, placeholders);
+    }
+
+    private static String getPlayerLocale(Player player) {
+        try {
+            Method m = player.getClass().getMethod("getLocale");
+            Object v = m.invoke(player);
+            if (v != null) return String.valueOf(v);
+        } catch (Throwable ignored) {}
+        return "en";
     }
 
     private String resolveCauseKey(Player victim, EntityDamageEvent event) {
@@ -336,6 +361,7 @@ public class DeathListener implements Listener {
         if (player == null || !player.isOnline()) return;
         BukkitPlayer wrapped = new BukkitPlayer(player);
         core.applyRespawnState(wrapped);
+        try { player.setNoDamageTicks(Math.max(player.getNoDamageTicks(), cfg.getRespawnInvulnerabilityTicks())); } catch (Throwable ignored) {}
         Map<String, String> ph = new HashMap<String, String>();
         ph.put("player", player.getName());
         ph.put("displayname", player.getDisplayName());

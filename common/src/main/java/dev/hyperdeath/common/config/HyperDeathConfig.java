@@ -28,6 +28,7 @@ public class HyperDeathConfig {
     private double respawnHealth = 20.0D;
     private int respawnFoodLevel = 20;
     private float respawnSaturation = 5.0F;
+    private int respawnInvulnerabilityTicks = 40;
     private boolean keepInventory = false;
     private boolean keepExperience = false;
     private boolean clearDrops = false;
@@ -60,6 +61,9 @@ public class HyperDeathConfig {
     private String respawnTitle = "";
     private String respawnSubtitle = "";
     private String respawnSound = "";
+    private int titleFadeIn = 5;
+    private int titleStay = 40;
+    private int titleFadeOut = 10;
 
     // advanced
     private boolean usePackets = true;
@@ -80,6 +84,7 @@ public class HyperDeathConfig {
     public double getRespawnHealth() { return respawnHealth; }
     public int getRespawnFoodLevel() { return respawnFoodLevel; }
     public float getRespawnSaturation() { return respawnSaturation; }
+    public int getRespawnInvulnerabilityTicks() { return respawnInvulnerabilityTicks; }
     public boolean isKeepInventory() { return keepInventory; }
     public boolean isKeepExperience() { return keepExperience; }
     public boolean isClearDrops() { return clearDrops; }
@@ -106,6 +111,9 @@ public class HyperDeathConfig {
     public String getRespawnTitle() { return respawnTitle; }
     public String getRespawnSubtitle() { return respawnSubtitle; }
     public String getRespawnSound() { return respawnSound; }
+    public int getTitleFadeIn() { return titleFadeIn; }
+    public int getTitleStay() { return titleStay; }
+    public int getTitleFadeOut() { return titleFadeOut; }
     public boolean isUsePackets() { return usePackets; }
     public boolean isHideDeathPacketsForOptedOutPlayers() { return hideDeathPacketsForOptedOutPlayers; }
     public boolean isDebug() { return debug; }
@@ -145,6 +153,7 @@ public class HyperDeathConfig {
         this.respawnHealth = getDouble(death, "respawn-health", respawnHealth);
         this.respawnFoodLevel = clamp(getInt(death, "respawn-food-level", respawnFoodLevel), 0, 20);
         this.respawnSaturation = (float) getDouble(death, "respawn-saturation", respawnSaturation);
+        this.respawnInvulnerabilityTicks = Math.max(0, getInt(death, "respawn-invulnerability-ticks", respawnInvulnerabilityTicks));
         this.keepInventory = getBoolean(death, "keep-inventory", keepInventory);
         this.keepExperience = getBoolean(death, "keep-experience", keepExperience);
         this.clearDrops = getBoolean(death, "clear-drops", clearDrops);
@@ -177,6 +186,9 @@ public class HyperDeathConfig {
         this.respawnTitle = getString(messages, "respawn-title", respawnTitle);
         this.respawnSubtitle = getString(messages, "respawn-subtitle", respawnSubtitle);
         this.respawnSound = getString(messages, "respawn-sound", respawnSound);
+        this.titleFadeIn = Math.max(0, getInt(messages, "title-fade-in", titleFadeIn));
+        this.titleStay = Math.max(0, getInt(messages, "title-stay", titleStay));
+        this.titleFadeOut = Math.max(0, getInt(messages, "title-fade-out", titleFadeOut));
 
         Map<String, Object> advanced = getSection(root, "advanced");
         this.usePackets = getBoolean(advanced, "use-packets", usePackets);

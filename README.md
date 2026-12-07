@@ -11,7 +11,7 @@ It manages the *client-visible* death flow from the server side and is fully con
   - `CANCEL_DAMAGE`: intercepts lethal damage and runs a custom death flow (no vanilla death screen), then restores/teleports the player.
   - `VANILLA`: disables handling.
 - **All death messages configurable** (language files) with cause-based messages (vanilla damage causes + special conditions: player/mob/projectile/thorns/magic/entity explosion etc.).
-- **Multiple languages** (`languages/en.yml`, `languages/ru.yml`) + easy to add more.
+- **Multiple languages** (built-in: `en`, `ru`, `es`, `de`, `fr`, `pt_br`, `pl`, `tr`, `it`, `uk`, `zh_cn`) + `language: auto` (player locale) + easy to add more by dropping a file into `languages/`.
 - **Per-player client-side toggle**: `/hyperdeath messages <on|off|toggle>` hides death messages for that viewer.
 - **PacketEvents integration** (optional, soft-depend): cancels death-screen combat packet when bypass is enabled and hides vanilla death system-chat packets for opted-out viewers.
 - **Kyori Adventure integration**: MiniMessage + legacy `&` colors supported (shaded with `adventure-platform-bukkit`).
@@ -58,7 +58,7 @@ Output jar:
 ## Config (key options)
 
 ```yml
-language: en
+language: en # or auto
 
 death:
   mode: AUTO_RESPAWN # AUTO_RESPAWN | CANCEL_DAMAGE | VANILLA
@@ -67,6 +67,7 @@ death:
   respawn-health: 20.0
   respawn-food-level: 20
   respawn-saturation: 5.0
+  respawn-invulnerability-ticks: 40
   keep-inventory: false
   keep-experience: false
   clear-drops: false
