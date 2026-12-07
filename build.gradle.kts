@@ -16,6 +16,7 @@ allprojects {
         maven("https://repo.spongepowered.org/repository/maven-public/")
         maven("https://maven.fabricmc.net/")
         maven("https://libraries.minecraft.net/")
+        maven("https://repo.extendedclip.com/content/repositories/placeholderapi/")
     }
 }
 

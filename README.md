@@ -2,28 +2,31 @@
 
 HyperDeath is a **platform-agnostic / version-agnostic** death-management core with a fully working **Bukkit-family** implementation (Spigot/Paper/Purpur/Folia-compatible where API allows) targeting **Minecraft 1.8 through 26.3**.
 
-It is designed to manage the *client-visible* death flow from the server side:
+It manages the *client-visible* death flow from the server side and is fully configurable.
 
-- **AUTO_RESPAWN**: lets vanilla death happen, then respawns the player instantly (skips the "stuck on death screen" experience).
-- **CANCEL_DAMAGE**: intercepts lethal damage and runs a custom death flow (no vanilla death screen), then restores/teleports the player based on config.
-- **VANILLA**: disables HyperDeath handling.
+## Features
+
+- **Death modes**
+  - `AUTO_RESPAWN`: vanilla death happens, then player is auto-respawned instantly.
+  - `CANCEL_DAMAGE`: intercepts lethal damage and runs a custom death flow (no vanilla death screen), then restores/teleports the player.
+  - `VANILLA`: disables handling.
+- **All death messages configurable** (language files) with cause-based messages (vanilla damage causes + special conditions: player/mob/projectile/thorns/magic/entity explosion etc.).
+- **Multiple languages** (`languages/en.yml`, `languages/ru.yml`) + easy to add more.
+- **Per-player client-side toggle**: `/hyperdeath messages <on|off|toggle>` hides death messages for that viewer.
+- **PacketEvents integration** (optional, soft-depend): cancels death-screen combat packet when bypass is enabled and hides vanilla death system-chat packets for opted-out viewers.
+- **Kyori Adventure integration**: MiniMessage + legacy `&` colors supported (shaded with `adventure-platform-bukkit`).
+- **PlaceholderAPI integration** (optional, soft-depend): placeholders resolved in messages.
+- **Fully configurable** respawn location, health/food restore, effects, sounds, inventory/exp/drop behavior, debug.
 
 ## Modules
 
 | Module | Status | Notes |
 |---|---|---|
 | `common` | ✅ Complete | Platform-agnostic core, config model, YAML-subset loader (no SnakeYAML dependency). |
-| `bukkit` | ✅ Complete | Bukkit plugin (1.8–26.3). Uses Bukkit API + reflection for cross-version behavior. Optional PacketEvents soft-depend. |
-| `sponge` | ✅ Adapter | Sponge API 8 adapter wired to the shared core/config (extend death hooks per your target API). |
+| `bukkit` | ✅ Complete | Bukkit plugin (1.8–26.3). Adventure + PAPI + PacketEvents hooks. |
+| `sponge` | ✅ Adapter | Sponge API 8 adapter wired to shared core/config. |
 | `fabric` | ✅ Skeleton adapter | Shared core wiring; add Fabric Loom + Fabric events for a production mod. |
 | `forge` | ✅ Skeleton adapter | Shared core wiring; add Forge/NeoForge toolchain + events for a production mod. |
-
-## Why it works across 1.8–26.3 (Bukkit)
-
-- Compiles against **Spigot API 1.8.8** (Java 8 bytecode) for maximum backward compatibility.
-- Uses reflection for version-sensitive calls (titles, action bar, respawn, max health attribute path).
-- Uses a **dependency-free config parser** (simple YAML subset) so config loading is not tied to platform YAML library differences.
-- PacketEvents is optional (`softdepend`) for packet-level integrations when present.
 
 ## Build
 
@@ -37,37 +40,28 @@ Output jar:
 
 - `bukkit/build/libs/HyperDeath-Bukkit-1.0.0.jar`
 
-Build all modules:
-
-```bash
-gradle build
-```
-
 ## Install (Bukkit-family)
 
 1. Put `HyperDeath-Bukkit-1.0.0.jar` into your server `plugins/` folder.
-2. (Optional) Install [PacketEvents](https://modrinth.com/plugin/packetevents) if you want packet-level hook detection/support.
-3. Start the server.
-4. Edit `plugins/HyperDeath/config.yml` and run `/hyperdeath reload`.
+2. (Optional) Install [PacketEvents](https://modrinth.com/plugin/packetevents) for packet-level death-screen/message hiding.
+3. (Optional) Install [PlaceholderAPI](https://www.spigotmc.org/resources/placeholderapi.6245/) for placeholders.
+4. Start the server.
+5. Edit `plugins/HyperDeath/config.yml` and `plugins/HyperDeath/languages/*.yml`, then run `/hyperdeath reload`.
 
 ## Commands & Permissions
 
-- `/hyperdeath info` — show current mode/settings (`hyperdeath.admin`)
-- `/hyperdeath reload` — reload config (`hyperdeath.admin`)
-- `hyperdeath.exempt` — player is not handled by HyperDeath (default: false)
+- `/hyperdeath info` — show current settings (`hyperdeath.admin`)
+- `/hyperdeath reload` — reload config/languages (`hyperdeath.admin`)
+- `/hyperdeath messages <on|off|toggle>` — toggle personal death-message visibility (`hyperdeath.toggle`, default: true)
+- `hyperdeath.exempt` — player is exempt from HyperDeath handling (default: false)
 
-## Configuration
-
-`config.yml` is generated on first run:
+## Config (key options)
 
 ```yml
-enabled: true
+language: en
 
 death:
-  # AUTO_RESPAWN: allow vanilla death then respawn instantly.
-  # CANCEL_DAMAGE: cancel lethal damage and run a custom death flow (no death screen).
-  # VANILLA: do nothing.
-  mode: AUTO_RESPAWN
+  mode: AUTO_RESPAWN # AUTO_RESPAWN | CANCEL_DAMAGE | VANILLA
   bypass-death-screen: true
   respawn-delay-ticks: 1
   respawn-health: 20.0
@@ -76,39 +70,44 @@ death:
   keep-inventory: false
   keep-experience: false
   clear-drops: false
+  suppress-vanilla-death-message: true
 
 respawn:
-  # BED | WORLD_SPAWN | LOCATION | DEATH_LOCATION
-  location-mode: BED
+  location-mode: BED # BED | WORLD_SPAWN | LOCATION | DEATH_LOCATION
   world: ""
   x: 0.0
   y: 64.0
   z: 0.0
-  yaw: 0.0
-  pitch: 0.0
-
-effects:
-  clear-potion-effects: false
-  clear-fire: true
-  clear-fall-distance: true
-  restore-food: true
 
 messages:
   enabled: true
-  death-chat: ""
-  death-actionbar: "&cYou died. &7Respawning..."
+  death-messages-enabled: true
+  use-chat: true
+  use-actionbar: false
+  use-title: false
+  death-chat: "" # override (empty = use cause-based language message)
   respawn-chat: ""
   respawn-title: ""
   respawn-subtitle: ""
-  respawn-sound: "" # e.g. ENTITY_PLAYER_LEVELUP
+  respawn-sound: ""
 
 advanced:
   use-packets: true
+  hide-death-packets-for-opted-out-players: true
   debug: false
 ```
+
+## Message placeholders
+
+Available in death/respawn messages: `%player%`, `%displayname%`, `%uuid%`, `%world%`, `%x%`, `%y%`, `%z%`, `%cause%`, `%killer%`, `%mode%`, `%health%`, `%prefix%` (and any PlaceholderAPI placeholders).
+
+## Language / cause keys
+
+Cause messages live in `plugins/HyperDeath/languages/<lang>.yml` under `death.*`.
+You can override any Bukkit `DamageCause` name (e.g. `FALL`, `VOID`, `LAVA`, `DRAGON_BREATH`) and special keys: `player-attack`, `mob-attack`, `projectile-player`, `projectile-mob`, `entity-explosion`, `thorns`, `magic-player`, `default`.
 
 ## Notes
 
 - **Bukkit is the fully implemented target** for the 1.8–26.3 range.
-- Fabric/Forge require loader-specific toolchains (Loom/ForgeGradle) and version-specific mappings; the included modules are clean adapter skeletons that reuse the same core/config.
-- If you want, the next step is to wire Fabric/Forge event handlers for a specific target version range and add PacketEvents packet listeners for deeper client-side control.
+- PacketEvents is used for client-side packet control (death screen bypass / death message packet hiding for opted-out viewers).
+- Fabric/Forge require loader-specific toolchains (Loom/ForgeGradle) and version-specific mappings; included modules are adapter skeletons reusing the same core/config.

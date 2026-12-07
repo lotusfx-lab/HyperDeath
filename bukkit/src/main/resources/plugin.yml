@@ -6,16 +6,23 @@ description: Platform and version agnostic client-side death management.
 softdepend:
   - packetevents
   - PacketEvents
+  - PlaceholderAPI
 folia-supported: true
 commands:
   hyperdeath:
     description: HyperDeath admin command.
-    usage: /hyperdeath <info|reload>
-    permission: hyperdeath.admin
+    usage: /hyperdeath <info|reload|messages>
+    permission: hyperdeath.command
 permissions:
+  hyperdeath.command:
+    description: Allows using /hyperdeath.
+    default: true
   hyperdeath.admin:
     description: Allows reloading and viewing HyperDeath info.
     default: op
+  hyperdeath.toggle:
+    description: Allows toggling personal death message visibility.
+    default: true
   hyperdeath.exempt:
     description: Exempts a player from HyperDeath handling.
     default: false
